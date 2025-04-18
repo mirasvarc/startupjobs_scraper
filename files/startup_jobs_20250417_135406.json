@@ -1,0 +1,56 @@
+{
+  "metadata": {
+    "scrape_date": "2025-04-17T13:54:06.726388",
+    "total_jobs": 1,
+    "source_url": "https://www.startupjobs.cz/nabidky?lokalita=Brno:49.193878:16.606107:20km&pracovni-rezim=hybrid,onsite,remote"
+  },
+  "jobs": [
+    {
+      "title": "Full-Stack developer (Python, Django, Vue.js) for B2B SaaS Startup 💻",
+      "company": "Leadspicker.com",
+      "url": "https://www.startupjobs.cz/nabidka/90299/full-stack-developer-python-django-vue-js-for-b2b-saas-startup",
+      "details": [
+        "80 - 120 000 Kč / měsíc",
+        "Remote, Hybrid",
+        "Brno + 1 další",
+        "Part-time, Full-time"
+      ],
+      "is_hot": true,
+      "salary": {
+        "text": "80 - 120 000 Kč / měsíc",
+        "amount": 120000
+      },
+      "seniority": "Other",
+      "role": "other",
+      "skills": {
+        "key_skills": [],
+        "other_skills": []
+      },
+      "work_type": "Remote"
+    }
+  ],
+  "analysis": {
+    "salary_statistics": {
+      "total_jobs": 1,
+      "jobs_with_salary": 1,
+      "percentage_with_salary": 100.0
+    },
+    "seniority_distribution": {
+      "Junior": 0,
+      "Senior": 0,
+      "Lead": 0,
+      "Mid": 0,
+      "Other": 1
+    },
+    "roles_distribution": {
+      "other": 1
+    },
+    "technology_distribution": {},
+    "work_type_distribution": {
+      "Remote": 1,
+      "Hybrid": 0,
+      "On-site": 0,
+      "Unspecified": 0
+    }
+  }
+}
