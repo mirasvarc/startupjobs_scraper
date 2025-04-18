@@ -15,8 +15,8 @@ class StartupJobsScraper:
     def __init__(self):
         self.base_url = "https://www.startupjobs.cz/nabidky"
         self.filters = {
-            'lokalita': 'Brno:49.193878:16.606107:20km',
-            'pracovni-rezim': 'hybrid,onsite,remote'
+            #'lokalita': 'Brno:49.193878:16.606107:20km',
+            #'pracovni-rezim': 'hybrid,onsite,remote'
         }
         self.url = f"{self.base_url}?{'&'.join(f'{k}={v}' for k, v in self.filters.items())}"
         options = Options()
@@ -38,9 +38,12 @@ class StartupJobsScraper:
             print(f"Cookie banner handling failed: {e}")
 
     def load_all_jobs(self):
+        print("Loading all jobs")
+
         """Click the 'Load More' button until all jobs are loaded"""
         while True:
             try:
+                print("Loading more jobs")
                 load_more_button = WebDriverWait(self.driver, 5).until(
                     EC.element_to_be_clickable((By.CSS_SELECTOR, 'button[type="button"][state="done"]'))
                 )
@@ -68,6 +71,8 @@ class StartupJobsScraper:
     def extract_skills_from_detail_page(self, job_url):
         """Extract skills from a job's detail page"""
         try:
+            print(f"Extracting skills from detail page: {job_url}")
+
             self.driver.get(job_url)
             
             WebDriverWait(self.driver, 10).until(
@@ -95,32 +100,27 @@ class StartupJobsScraper:
             
             key_skills = []
             try:
-                co_pozadujeme_section = None
+                what_we_need_section = None
                 try:
-                    co_pozadujeme_section = right_panel.find_element(By.XPATH, ".//button[contains(., 'Co požadujeme')]/..")
-                    print("Found 'Co požadujeme' section")
+                    what_we_need_section = right_panel.find_element(By.XPATH, ".//button[contains(., 'Co požadujeme')]/..")
                 except Exception as e:
                     print(f"Error finding 'Co požadujeme' section: {e}")
                 
-                if co_pozadujeme_section:
+                if what_we_need_section:
                     key_skills_heading = None
                     try:
-                        key_skills_heading = co_pozadujeme_section.find_element(By.XPATH, ".//div[contains(@class, 'label-sm') and contains(text(), 'Klíčové dovednosti')]")
-                        print("Found key skills heading")
+                        key_skills_heading = what_we_need_section.find_element(By.XPATH, ".//div[contains(@class, 'label-sm') and contains(text(), 'Klíčové dovednosti')]")
                     except Exception as e:
                         print(f"Error finding key skills heading: {e}")
                     
                     if key_skills_heading:
                         key_skills_container = key_skills_heading.find_element(By.XPATH, "./following-sibling::div[contains(@class, 'flex')]")
-                        print("Found key skills container")
                         
                         key_skills_elements = key_skills_container.find_elements(By.CSS_SELECTOR, "div.label-base")
-                        print(f"Found {len(key_skills_elements)} key skill elements")
                         
                         for skill in key_skills_elements:
                             skill_text = skill.text.strip()
                             if skill_text:
-                                print(f"Adding key skill: {skill_text}")
                                 key_skills.append(skill_text)
                     else:
                         print("Could not find key skills heading")
@@ -132,28 +132,24 @@ class StartupJobsScraper:
             
             other_skills = []
             try:
-                co_pozadujeme_section = None
+                what_we_need_section = None
                 if not key_skills:
                     try:
-                        co_pozadujeme_section = right_panel.find_element(By.XPATH, ".//button[contains(., 'Co požadujeme')]/..")
-                        print("Found 'Co požadujeme' section for other skills")
+                        what_we_need_section = right_panel.find_element(By.XPATH, ".//button[contains(., 'Co požadujeme')]/..")
                     except Exception as e:
                         print(f"Error finding 'Co požadujeme' section for other skills: {e}")
                 
-                if co_pozadujeme_section:
+                if what_we_need_section:
                     other_skills_heading = None
                     try:
-                        other_skills_heading = co_pozadujeme_section.find_element(By.XPATH, ".//div[contains(@class, 'label-sm') and contains(text(), 'Další dovednosti')]")
-                        print("Found other skills heading")
+                        other_skills_heading = what_we_need_section.find_element(By.XPATH, ".//div[contains(@class, 'label-sm') and contains(text(), 'Další dovednosti')]")
                     except Exception as e:
                         print(f"Error finding other skills heading: {e}")
                     
                     if other_skills_heading:
                         other_skills_container = other_skills_heading.find_element(By.XPATH, "./following-sibling::div[contains(@class, 'flex')]")
-                        print("Found other skills container")
                         
                         other_skills_elements = other_skills_container.find_elements(By.CSS_SELECTOR, "div.label-base")
-                        print(f"Found {len(other_skills_elements)} other skill elements")
                         
                         for skill in other_skills_elements:
                             skill_text = skill.text.strip()
@@ -169,46 +165,35 @@ class StartupJobsScraper:
                 print(f"Error extracting other skills: {e}")
             
             if not key_skills and not other_skills:
-                print("No skills found with specific headings, trying a more general approach")
                 try:
                     all_label_elements = right_panel.find_elements(By.CSS_SELECTOR, "div.label-base")
-                    print(f"Found {len(all_label_elements)} potential skill elements")
                     
                     all_headings = right_panel.find_elements(By.CSS_SELECTOR, "div.label-sm.mb-1.text-neutral-400")
-                    print(f"Found {len(all_headings)} potential headings")
                     
                     for heading in all_headings:
                         heading_text = heading.text.strip().lower()
-                        print(f"Checking heading: {heading_text}")
                         
                         if any(keyword in heading_text for keyword in ["dovednosti", "skills", "technologie", "technologies", "znalosti", "knowledge"]):
-                            print(f"Found potential skill heading: {heading_text}")
                             
                             try:
                                 container = heading.find_element(By.XPATH, "./following-sibling::div[contains(@class, 'flex')]")
                                 skill_elements = container.find_elements(By.CSS_SELECTOR, "div.label-base")
                                 
-                                if skill_elements:
-                                    print(f"Found {len(skill_elements)} skills after heading: {heading_text}")
-                                    
+                                if skill_elements:                                    
                                     is_key_skills = any(keyword in heading_text for keyword in ["klíčové", "key", "required", "core", "essential"])
                                     
                                     for skill in skill_elements:
                                         skill_text = skill.text.strip()
                                         if skill_text and len(skill_text) < 50:
                                             if is_key_skills:
-                                                print(f"Adding key skill: {skill_text}")
                                                 key_skills.append(skill_text)
                                             else:
-                                                print(f"Adding other skill: {skill_text}")
                                                 other_skills.append(skill_text)
                             except Exception as e:
                                 print(f"Error extracting skills after heading {heading_text}: {e}")
                 except Exception as e:
                     print(f"Error in general approach: {e}")
             
-            print(f"Key skills: {key_skills}")
-            print(f"Other skills: {other_skills}")
             return {
                 'key_skills': key_skills,
                 'other_skills': other_skills
@@ -222,6 +207,8 @@ class StartupJobsScraper:
 
     def scrape_jobs(self):
         try:
+            print("Scraping jobs")
+            
             self.driver.get(self.url)
             
             self.accept_cookies()
@@ -236,7 +223,8 @@ class StartupJobsScraper:
             print(f"Total jobs found: {len(job_listings)}")
             
             job_data = []
-            for job in job_listings:
+            for i, job in enumerate(job_listings):
+                print(f"Processing job: {i+1} of {len(job_listings)}")
                 try:
                     job_url = job.get_attribute('href')
                     
@@ -258,6 +246,8 @@ class StartupJobsScraper:
                         'details': details,
                         'is_hot': is_hot
                     })
+
+                    print(f"Job data collected: {job_data}")
                     
                 except Exception as e:
                     print(f"Error collecting job data: {e}")
@@ -266,7 +256,8 @@ class StartupJobsScraper:
             jobs = []
             analyzer = JobStatisticsAnalyzer([])
             
-            for job_info in job_data:
+            for i, job_info in enumerate(job_data):
+                print(f"Analyzing job: {i+1} of {len(job_data)}")
                 try:
                     salary_text = next((detail for detail in job_info['details'] if 'Kč' in detail), None)
                     salary_amount = analyzer.extract_salary(job_info['details']) if salary_text else None
@@ -306,6 +297,8 @@ class StartupJobsScraper:
                         'skills': skills_data,
                         'work_type': work_type
                     })
+
+                    print(f"Job data analyzed: {jobs}")
                     
                 except Exception as e:
                     print(f"Error processing job: {e}")
