@@ -25,7 +25,7 @@
             >
               <option value="">Select a file</option>
               <option v-for="file in availableFiles" :key="file" :value="file">
-                {{ file }}
+                {{ formatFileName(file) }}
               </option>
             </select>
             <p class="text-sm text-gray-500">Last updated: {{ lastUpdated ? new Date(lastUpdated).toLocaleString('cs-CZ', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\. /g, '.') : 'Never' }}</p>
@@ -43,6 +43,19 @@
 <script setup>
 const jobsStore = useJobsStore()
 const { lastUpdated, availableFiles, selectedFile } = storeToRefs(jobsStore)
+
+const formatFileName = (filename) => {
+  // Extract date from filename (startup_jobs_YYYYMMDD_HHMMSS.json)
+  const dateMatch = filename.match(/startup_jobs_(\d{8})_\d{6}\.json/)
+  if (!dateMatch) return filename
+  
+  const dateStr = dateMatch[1]
+  const year = dateStr.substring(0, 4)
+  const month = dateStr.substring(4, 6)
+  const day = dateStr.substring(6, 8)
+  
+  return `${day}.${month}.${year}`
+}
 
 const handleFileChange = async () => {
   if (selectedFile.value) {
