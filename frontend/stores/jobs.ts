@@ -21,19 +21,25 @@ interface JobsState {
   jobs: Job[]
   loading: boolean
   error: string | null
+  lastUpdated: Date | null
+  availableFiles: string[]
+  selectedFile: string | null
 }
 
 export const useJobsStore = defineStore('jobs', {
   state: (): JobsState => ({
     jobs: [],
+    lastUpdated: null,
     loading: false,
-    error: null
+    error: null,
+    availableFiles: [],
+    selectedFile: null
   }),
 
   getters: {
     totalJobs: (state) => state.jobs.length,
     
-    jobsWithSalary: (state) => state.jobs.filter(job => job.salary).length,
+    jobsWithSalary: (state) => state.jobs.filter(job => job.salary && job.salary.amount !== null).length,
     
     remoteJobs: (state) => state.jobs.filter(job => job.work_type.toLowerCase() === 'remote').length,
     
@@ -111,7 +117,9 @@ export const useJobsStore = defineStore('jobs', {
         // TODO: Replace with actual API call
         const response = await fetch('/api/jobs')
         if (!response.ok) throw new Error('Failed to fetch jobs')
-        this.jobs = await response.json()
+        const data = await response.json()
+        this.jobs = data.jobs
+        this.lastUpdated = data.lastUpdated
       } catch (error) {
         this.error = error instanceof Error ? error.message : 'An error occurred'
         console.error('Error fetching jobs:', error)
@@ -161,6 +169,36 @@ export const useJobsStore = defineStore('jobs', {
         .sort(([, a], [, b]) => b - a)
         .slice(0, 5)
         .map(([skill]) => skill)
+    },
+
+    async fetchAvailableFiles() {
+      try {
+        const response = await fetch('/api/files')
+        if (!response.ok) throw new Error('Failed to fetch available files')
+        this.availableFiles = await response.json()
+      } catch (error) {
+        this.error = error instanceof Error ? error.message : 'An error occurred'
+        console.error('Error fetching available files:', error)
+      }
+    },
+
+    async loadFile(filename: string) {
+      this.loading = true
+      this.error = null
+      
+      try {
+        const response = await fetch(`/api/jobs/file/${filename}`)
+        if (!response.ok) throw new Error('Failed to load file')
+        const data = await response.json()
+        this.jobs = data.jobs
+        this.lastUpdated = data.lastUpdated
+        this.selectedFile = filename
+      } catch (error) {
+        this.error = error instanceof Error ? error.message : 'An error occurred'
+        console.error('Error loading file:', error)
+      } finally {
+        this.loading = false
+      }
     }
   }
 }) 

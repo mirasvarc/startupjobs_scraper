@@ -36,7 +36,12 @@ export default defineEventHandler(async (event) => {
       )
     }
 
-    return data.jobs
+    const lastUpdated = new Date(data.metadata.scrape_date)
+
+    return {
+      jobs: data.jobs,
+      lastUpdated: lastUpdated
+    }
   } catch (error) {
     console.error('Error reading jobs data:', error)
     throw createError({

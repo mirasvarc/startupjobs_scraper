@@ -3,10 +3,8 @@
     <nav class="bg-white shadow-lg">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">
-          <div class="flex">
-            <div class="flex-shrink-0 flex items-center">
-              <h1 class="text-xl font-bold text-gray-800">StartupJobs Scraper</h1>
-            </div>
+          <div class="flex items-center">
+            <h1 class="text-xl font-bold text-gray-800">StartupJobs Scraper</h1>
             <div class="hidden sm:ml-6 sm:flex sm:space-x-8">
               <NuxtLink to="/" class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
                 Dashboard
@@ -19,6 +17,19 @@
               </NuxtLink>
             </div>
           </div>
+          <div class="flex items-center space-x-4">
+            <select
+              v-model="selectedFile"
+              class="rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm"
+              @change="handleFileChange"
+            >
+              <option value="">Select a file</option>
+              <option v-for="file in availableFiles" :key="file" :value="file">
+                {{ file }}
+              </option>
+            </select>
+            <p class="text-sm text-gray-500">Last updated: {{ lastUpdated ? new Date(lastUpdated).toLocaleString('cs-CZ', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\. /g, '.') : 'Never' }}</p>
+          </div>
         </div>
       </div>
     </nav>
@@ -28,3 +39,22 @@
     </main>
   </div>
 </template> 
+
+<script setup>
+const jobsStore = useJobsStore()
+const { lastUpdated, availableFiles, selectedFile } = storeToRefs(jobsStore)
+
+const handleFileChange = async () => {
+  if (selectedFile.value) {
+    await jobsStore.loadFile(selectedFile.value)
+  }
+}
+
+onMounted(async () => {
+  await jobsStore.fetchAvailableFiles()
+  if (availableFiles.value.length > 0) {
+    selectedFile.value = availableFiles.value[0]
+    await jobsStore.loadFile(selectedFile.value)
+  }
+})
+</script>

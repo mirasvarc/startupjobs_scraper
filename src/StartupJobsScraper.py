@@ -10,13 +10,14 @@ import time
 import json
 from datetime import datetime
 import re
+import os
 
 class StartupJobsScraper:
     def __init__(self):
         self.base_url = "https://www.startupjobs.cz/nabidky"
         self.filters = {
-            #'lokalita': 'Brno:49.193878:16.606107:20km',
-            #'pracovni-rezim': 'hybrid,onsite,remote'
+            'lokalita': 'Brno:49.193878:16.606107:20km',
+            'pracovni-rezim': 'hybrid,onsite,remote'
         }
         self.url = f"{self.base_url}?{'&'.join(f'{k}={v}' for k, v in self.filters.items())}"
         options = Options()
@@ -71,7 +72,7 @@ class StartupJobsScraper:
     def extract_skills_from_detail_page(self, job_url):
         """Extract skills from a job's detail page"""
         try:
-            print(f"Extracting skills from detail page: {job_url}")
+            print(f"Extracting skills from detail page: {job_url}\n")
 
             self.driver.get(job_url)
             
@@ -247,7 +248,7 @@ class StartupJobsScraper:
                         'is_hot': is_hot
                     })
 
-                    print(f"Job data collected: {job_data}")
+                    print(f"Job data collected\n")
                     
                 except Exception as e:
                     print(f"Error collecting job data: {e}")
@@ -298,7 +299,7 @@ class StartupJobsScraper:
                         'work_type': work_type
                     })
 
-                    print(f"Job data analyzed: {jobs}")
+                    print(f"Job data analyzed\n")
                     
                 except Exception as e:
                     print(f"Error processing job: {e}")
@@ -332,9 +333,16 @@ class StartupJobsScraper:
             print("No jobs to save")
             return
 
+        # Create files directory if it doesn't exist
+        files_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'files')
+        os.makedirs(files_dir, exist_ok=True)
+
         if filename is None:
             timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
             filename = f'startup_jobs_{timestamp}.json'
+
+        # Ensure filename is in the files directory
+        filepath = os.path.join(files_dir, filename)
 
         analyzer = JobStatisticsAnalyzer(jobs)
         
@@ -361,9 +369,9 @@ class StartupJobsScraper:
         }
 
         try:
-            with open(filename, 'w', encoding='utf-8') as f:
+            with open(filepath, 'w', encoding='utf-8') as f:
                 json.dump(output, f, ensure_ascii=False, indent=2)
-            print(f"Successfully saved {len(jobs)} jobs to {filename}")
+            print(f"Successfully saved {len(jobs)} jobs to {filepath}")
         except Exception as e:
             print(f"Error saving to JSON: {e}")
 

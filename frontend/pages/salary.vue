@@ -73,12 +73,12 @@
         </div>
 
         <!-- Salary Range Distribution -->
-        <div class="bg-white p-6 rounded-lg shadow">
+        <!-- <div class="bg-white p-6 rounded-lg shadow">
           <h3 class="text-lg font-medium text-gray-900 mb-4">Salary Range Distribution</h3>
           <div class="h-80">
             <canvas ref="rangeChart"></canvas>
           </div>
-        </div>
+        </div> -->
       </div>
 
       <!-- Detailed Salary Table -->
