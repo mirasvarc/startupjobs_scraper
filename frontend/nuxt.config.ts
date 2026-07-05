@@ -8,6 +8,12 @@ export default defineNuxtConfig({
     '@vueuse/nuxt'
   ],
 
+  runtimeConfig: {
+    // Directory containing startup_jobs_*.json files.
+    // Defaults to ../files relative to the server cwd; override with NUXT_DATA_DIR.
+    dataDir: ''
+  },
+
   app: {
     head: {
       title: 'StartupJobs Scraper',

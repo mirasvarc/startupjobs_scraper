@@ -1,0 +1,19 @@
+[tool.ruff]
+target-version = "py38"
+line-length = 120
+src = ["src"]
+
+[tool.ruff.lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "UP",  # pyupgrade
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Legacy Selenium scraper: long XPath/selector strings; scheduled for
+# replacement by an API-based fetcher (see PLAN.md, Phase 2).
+"src/StartupJobsScraper.py" = ["E501"]

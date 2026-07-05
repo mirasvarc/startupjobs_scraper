@@ -1,16 +1,18 @@
-from selenium import webdriver
-from selenium.webdriver.common.by import By
-from selenium.webdriver.support.ui import WebDriverWait
-from selenium.webdriver.support import expected_conditions as EC
-from selenium.webdriver.chrome.service import Service
-from selenium.webdriver.chrome.options import Options
-from selenium.common.exceptions import TimeoutException, NoSuchElementException
-from webdriver_manager.chrome import ChromeDriverManager
-import time
 import json
-from datetime import datetime
-import re
 import os
+import re
+import time
+from datetime import datetime
+
+from selenium import webdriver
+from selenium.common.exceptions import TimeoutException
+from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.chrome.service import Service
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support import expected_conditions as EC
+from selenium.webdriver.support.ui import WebDriverWait
+from webdriver_manager.chrome import ChromeDriverManager
+
 
 class StartupJobsScraper:
     def __init__(self):
@@ -48,20 +50,20 @@ class StartupJobsScraper:
                 load_more_button = WebDriverWait(self.driver, 5).until(
                     EC.element_to_be_clickable((By.CSS_SELECTOR, 'button[type="button"][state="done"]'))
                 )
-                
+
                 current_jobs = len(self.driver.find_elements(By.CSS_SELECTOR, 'a.group'))
-                
+
                 self.driver.execute_script("arguments[0].scrollIntoView(true);", load_more_button)
                 time.sleep(1)
-                
+
                 self.driver.execute_script("arguments[0].click();", load_more_button)
-                
+
                 WebDriverWait(self.driver, 10).until(
-                    lambda driver: len(driver.find_elements(By.CSS_SELECTOR, 'a.group')) > current_jobs
+                    lambda driver, n=current_jobs: len(driver.find_elements(By.CSS_SELECTOR, 'a.group')) > n
                 )
-                
+
                 time.sleep(1)
-                
+
             except TimeoutException:
                 print("No more jobs to load")
                 break
@@ -75,21 +77,21 @@ class StartupJobsScraper:
             print(f"Extracting skills from detail page: {job_url}\n")
 
             self.driver.get(job_url)
-            
+
             WebDriverWait(self.driver, 10).until(
                 EC.presence_of_element_located((By.CSS_SELECTOR, 'div.label-sm.mb-1.text-neutral-400'))
             )
-            
+
             try:
                 WebDriverWait(self.driver, 15).until(
                     EC.presence_of_element_located((By.CSS_SELECTOR, 'aside.relative.col-span-12'))
                 )
                 print("Right side panel loaded")
-                
+
                 time.sleep(3)
             except Exception as e:
                 print(f"Error waiting for right side panel: {e}")
-            
+
             right_panel = None
             try:
                 right_panel = self.driver.find_element(By.CSS_SELECTOR, 'aside.relative.col-span-12')
@@ -98,7 +100,7 @@ class StartupJobsScraper:
                 print(f"Error finding right side panel: {e}")
                 right_panel = self.driver.find_element(By.TAG_NAME, "body")
                 print("Using body as fallback")
-            
+
             key_skills = []
             try:
                 what_we_need_section = None
@@ -106,19 +108,19 @@ class StartupJobsScraper:
                     what_we_need_section = right_panel.find_element(By.XPATH, ".//button[contains(., 'Co požadujeme')]/..")
                 except Exception as e:
                     print(f"Error finding 'Co požadujeme' section: {e}")
-                
+
                 if what_we_need_section:
                     key_skills_heading = None
                     try:
                         key_skills_heading = what_we_need_section.find_element(By.XPATH, ".//div[contains(@class, 'label-sm') and contains(text(), 'Klíčové dovednosti')]")
                     except Exception as e:
                         print(f"Error finding key skills heading: {e}")
-                    
+
                     if key_skills_heading:
                         key_skills_container = key_skills_heading.find_element(By.XPATH, "./following-sibling::div[contains(@class, 'flex')]")
-                        
+
                         key_skills_elements = key_skills_container.find_elements(By.CSS_SELECTOR, "div.label-base")
-                        
+
                         for skill in key_skills_elements:
                             skill_text = skill.text.strip()
                             if skill_text:
@@ -127,10 +129,10 @@ class StartupJobsScraper:
                         print("Could not find key skills heading")
                 else:
                     print("Could not find 'Co požadujeme' section")
-                
+
             except Exception as e:
                 print(f"Error extracting key skills: {e}")
-            
+
             other_skills = []
             try:
                 what_we_need_section = None
@@ -139,19 +141,19 @@ class StartupJobsScraper:
                         what_we_need_section = right_panel.find_element(By.XPATH, ".//button[contains(., 'Co požadujeme')]/..")
                     except Exception as e:
                         print(f"Error finding 'Co požadujeme' section for other skills: {e}")
-                
+
                 if what_we_need_section:
                     other_skills_heading = None
                     try:
                         other_skills_heading = what_we_need_section.find_element(By.XPATH, ".//div[contains(@class, 'label-sm') and contains(text(), 'Další dovednosti')]")
                     except Exception as e:
                         print(f"Error finding other skills heading: {e}")
-                    
+
                     if other_skills_heading:
                         other_skills_container = other_skills_heading.find_element(By.XPATH, "./following-sibling::div[contains(@class, 'flex')]")
-                        
+
                         other_skills_elements = other_skills_container.find_elements(By.CSS_SELECTOR, "div.label-base")
-                        
+
                         for skill in other_skills_elements:
                             skill_text = skill.text.strip()
                             if skill_text:
@@ -161,28 +163,26 @@ class StartupJobsScraper:
                         print("Could not find other skills heading")
                 else:
                     print("Could not find 'Co požadujeme' section for other skills")
-                
+
             except Exception as e:
                 print(f"Error extracting other skills: {e}")
-            
+
             if not key_skills and not other_skills:
                 try:
-                    all_label_elements = right_panel.find_elements(By.CSS_SELECTOR, "div.label-base")
-                    
                     all_headings = right_panel.find_elements(By.CSS_SELECTOR, "div.label-sm.mb-1.text-neutral-400")
-                    
+
                     for heading in all_headings:
                         heading_text = heading.text.strip().lower()
-                        
+
                         if any(keyword in heading_text for keyword in ["dovednosti", "skills", "technologie", "technologies", "znalosti", "knowledge"]):
-                            
+
                             try:
                                 container = heading.find_element(By.XPATH, "./following-sibling::div[contains(@class, 'flex')]")
                                 skill_elements = container.find_elements(By.CSS_SELECTOR, "div.label-base")
-                                
-                                if skill_elements:                                    
+
+                                if skill_elements:
                                     is_key_skills = any(keyword in heading_text for keyword in ["klíčové", "key", "required", "core", "essential"])
-                                    
+
                                     for skill in skill_elements:
                                         skill_text = skill.text.strip()
                                         if skill_text and len(skill_text) < 50:
@@ -194,7 +194,7 @@ class StartupJobsScraper:
                                 print(f"Error extracting skills after heading {heading_text}: {e}")
                 except Exception as e:
                     print(f"Error in general approach: {e}")
-            
+
             return {
                 'key_skills': key_skills,
                 'other_skills': other_skills
@@ -209,37 +209,37 @@ class StartupJobsScraper:
     def scrape_jobs(self):
         try:
             print("Scraping jobs")
-            
+
             self.driver.get(self.url)
-            
+
             self.accept_cookies()
-            
+
             WebDriverWait(self.driver, 10).until(
                 EC.presence_of_element_located((By.CSS_SELECTOR, 'a.group'))
             )
-            
+
             self.load_all_jobs()
-            
+
             job_listings = self.driver.find_elements(By.CSS_SELECTOR, 'a.group')
             print(f"Total jobs found: {len(job_listings)}")
-            
+
             job_data = []
             for i, job in enumerate(job_listings):
                 print(f"Processing job: {i+1} of {len(job_listings)}")
                 try:
                     job_url = job.get_attribute('href')
-                    
+
                     company_element = job.find_element(By.CSS_SELECTOR, 'div.line-clamp-1')
                     company_name = company_element.text.strip() if company_element else 'N/A'
-                    
+
                     title_element = job.find_element(By.CSS_SELECTOR, 'div.text-lg')
                     title = title_element.text.replace('HOT', '').strip() if title_element else 'N/A'
-                    
+
                     is_hot = bool(job.find_elements(By.CSS_SELECTOR, 'div.bg-red-500'))
-                    
+
                     details_elements = job.find_elements(By.CSS_SELECTOR, 'ul li')
                     details = [detail.text.strip() for detail in details_elements]
-                    
+
                     job_data.append({
                         'url': job_url,
                         'title': title,
@@ -248,41 +248,41 @@ class StartupJobsScraper:
                         'is_hot': is_hot
                     })
 
-                    print(f"Job data collected\n")
-                    
+                    print("Job data collected\n")
+
                 except Exception as e:
                     print(f"Error collecting job data: {e}")
                     continue
-            
+
             jobs = []
             analyzer = JobStatisticsAnalyzer([])
-            
+
             for i, job_info in enumerate(job_data):
                 print(f"Analyzing job: {i+1} of {len(job_data)}")
                 try:
                     salary_text = next((detail for detail in job_info['details'] if 'Kč' in detail), None)
                     salary_amount = analyzer.extract_salary(job_info['details']) if salary_text else None
-                    
+
                     title_lower = job_info['title'].lower()
                     seniority = 'Junior' if 'junior' in title_lower else \
                                'Senior' if 'senior' in title_lower else \
                                'Lead' if 'lead' in title_lower else \
                                'Mid' if ('mid' in title_lower or 'medior' in title_lower) else \
                                'Other'
-                    
-                    roles = ['frontend', 'backend', 'fullstack', 'devops', 'qa', 
-                            'data', 'security', 'design', 'product', 'marketing', 
+
+                    roles = ['frontend', 'backend', 'fullstack', 'devops', 'qa',
+                            'data', 'security', 'design', 'product', 'marketing',
                             'sales', 'hr', 'customer success']
                     role = next((r for r in roles if r in title_lower), 'other')
-                    
+
                     skills_data = self.extract_skills_from_detail_page(job_info['url'])
-                    
+
                     details_lower = ' '.join(job_info['details']).lower()
                     work_type = 'Remote' if 'remote' in details_lower else \
                                'Hybrid' if 'hybrid' in details_lower else \
                                'On-site' if ('on-site' in details_lower or 'onsite' in details_lower) else \
                                'Unspecified'
-                    
+
                     jobs.append({
                         'title': job_info['title'],
                         'company': job_info['company'],
@@ -299,17 +299,17 @@ class StartupJobsScraper:
                         'work_type': work_type
                     })
 
-                    print(f"Job data analyzed\n")
-                    
+                    print("Job data analyzed\n")
+
                 except Exception as e:
                     print(f"Error processing job: {e}")
                     continue
-            
+
             if jobs:
                 self.save_to_json(jobs)
-            
+
             return jobs
-            
+
         except Exception as e:
             print(f"Error during scraping: {e}")
             return []
@@ -345,7 +345,7 @@ class StartupJobsScraper:
         filepath = os.path.join(files_dir, filename)
 
         analyzer = JobStatisticsAnalyzer(jobs)
-        
+
         salary_stats = analyzer.analyze_salary_listings()
         seniority_stats = analyzer.analyze_seniority()
         roles_stats = analyzer.analyze_roles()
@@ -378,17 +378,17 @@ class StartupJobsScraper:
 class JobStatisticsAnalyzer:
     def __init__(self, jobs_data):
         self.jobs = jobs_data['jobs'] if isinstance(jobs_data, dict) else jobs_data
-        
+
     def analyze_salary_listings(self):
         """Analyze how many jobs have salary information"""
-        jobs_with_salary = sum(1 for job in self.jobs 
+        jobs_with_salary = sum(1 for job in self.jobs
                              if any('Kč' in detail for detail in job['details']))
         return {
             'total_jobs': len(self.jobs),
             'jobs_with_salary': jobs_with_salary,
             'percentage_with_salary': round((jobs_with_salary / len(self.jobs)) * 100, 2)
         }
-    
+
     def analyze_seniority(self):
         """Analyze job seniority levels"""
         seniority_levels = {
@@ -398,29 +398,29 @@ class JobStatisticsAnalyzer:
             'Mid': 0,
             'Other': 0
         }
-        
+
         for job in self.jobs:
             seniority_levels[job['seniority']] += 1
-                
+
         return seniority_levels
-    
+
     def analyze_roles(self):
         """Analyze job roles"""
         roles = {
-            'frontend': 0, 'backend': 0, 'fullstack': 0, 'devops': 0, 'qa': 0, 
+            'frontend': 0, 'backend': 0, 'fullstack': 0, 'devops': 0, 'qa': 0,
             'data': 0, 'security': 0, 'design': 0, 'product': 0,
             'marketing': 0, 'sales': 0, 'hr': 0, 'customer success': 0, 'other': 0
         }
-        
+
         for job in self.jobs:
             roles[job['role']] += 1
-        
+
         return {k: v for k, v in roles.items() if v > 0}
-    
+
     def analyze_technologies(self):
         """Analyze technologies and skills from job detail pages"""
         all_skills = {}
-        
+
         for job in self.jobs:
             for skill in job['skills']['key_skills']:
                 if skill in all_skills:
@@ -432,7 +432,7 @@ class JobStatisticsAnalyzer:
                         'key_skill_count': 1,
                         'other_skill_count': 0
                     }
-            
+
             for skill in job['skills']['other_skills']:
                 if skill in all_skills:
                     all_skills[skill]['count'] += 1
@@ -443,9 +443,9 @@ class JobStatisticsAnalyzer:
                         'key_skill_count': 0,
                         'other_skill_count': 1
                     }
-        
+
         sorted_skills = sorted(all_skills.items(), key=lambda x: x[1]['count'], reverse=True)
-        
+
         result = {}
         for skill, stats in sorted_skills:
             result[skill] = {
@@ -453,9 +453,9 @@ class JobStatisticsAnalyzer:
                 'key_skill_count': stats['key_skill_count'],
                 'other_skill_count': stats['other_skill_count']
             }
-        
+
         return result
-    
+
     def analyze_work_type(self):
         """Analyze work arrangements (remote, hybrid, onsite)"""
         work_types = {
@@ -464,12 +464,12 @@ class JobStatisticsAnalyzer:
             'On-site': 0,
             'Unspecified': 0
         }
-        
+
         for job in self.jobs:
             work_types[job['work_type']] += 1
-                
+
         return work_types
-    
+
     def generate_full_report(self):
         """Generate a complete statistical report"""
         return {
@@ -483,7 +483,7 @@ class JobStatisticsAnalyzer:
     def get_highest_paying_jobs(self, limit=3):
         """Get jobs with highest listed salaries"""
         jobs_with_salary = []
-        
+
         for job in self.jobs:
             salary = self.extract_salary(job['details'])
             if salary > 0:
@@ -496,9 +496,9 @@ class JobStatisticsAnalyzer:
                     'url': job['url'],
                     'details': job['details']
                 })
-        
+
         sorted_jobs = sorted(jobs_with_salary, key=lambda x: x['salary'], reverse=True)
-        
+
         return sorted_jobs[:limit]
 
     def extract_salary(self, details):
@@ -521,7 +521,7 @@ def main():
     if results:
         analyzer = JobStatisticsAnalyzer(results)
         stats = analyzer.generate_full_report()
-        
+
         print("\nJob Market Statistics:")
         print("\nSalary Information:")
         print(f"- Total jobs scraped: {stats['salary_statistics']['total_jobs']}")

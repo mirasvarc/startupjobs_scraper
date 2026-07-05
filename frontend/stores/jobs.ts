@@ -4,12 +4,14 @@ interface Job {
   title: string
   company: string
   url: string
+  details: string[]
   is_hot: boolean
   work_type: string
   seniority: string
+  role: string
   salary?: {
-    text: string
-    amount: number
+    text: string | null
+    amount: number | null
   }
   skills: {
     key_skills: string[]
@@ -91,11 +93,10 @@ export const useJobsStore = defineStore('jobs', {
     },
     
     salaryStats: (state) => {
-      const jobsWithSalary = state.jobs.filter(job => job.salary)
-      const salaries = jobsWithSalary.map(job => {
-        if (!job || !job.salary) return 0
-        job.salary.text = job.salary?.text?.replace(/ /g, '')
-        const match = job.salary?.text?.match(/\d+/g)
+      const salaries = state.jobs.map(job => {
+        if (!job.salary) return 0
+        if (job.salary.amount) return job.salary.amount
+        const match = job.salary.text?.replace(/ /g, '').match(/\d+/g)
         return match ? parseInt(match[match.length - 1]) : 0
       }).filter(salary => salary > 0)
 
@@ -114,7 +115,6 @@ export const useJobsStore = defineStore('jobs', {
       this.error = null
       
       try {
-        // TODO: Replace with actual API call
         const response = await fetch('/api/jobs')
         if (!response.ok) throw new Error('Failed to fetch jobs')
         const data = await response.json()
@@ -133,10 +133,11 @@ export const useJobsStore = defineStore('jobs', {
       this.error = null
       
       try {
-        // TODO: Replace with actual API call
-        const response = await fetch(`/api/jobs/search?q=${encodeURIComponent(query)}`)
+        const response = await fetch(`/api/jobs?q=${encodeURIComponent(query)}`)
         if (!response.ok) throw new Error('Failed to search jobs')
-        this.jobs = await response.json()
+        const data = await response.json()
+        this.jobs = data.jobs
+        this.lastUpdated = data.lastUpdated
       } catch (error) {
         this.error = error instanceof Error ? error.message : 'An error occurred'
         console.error('Error searching jobs:', error)
